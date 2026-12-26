@@ -25,7 +25,7 @@ no bundler/build step needed for a single static page like this.
 import html
 import os
 
-from render_dashboard import SCRIPT, STYLE
+from render_dashboard import FAVICON, SCRIPT, STYLE, masthead_html
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output")
 
@@ -44,7 +44,7 @@ FIREBASE_SDK_VERSION = "10.12.2"
 
 PAGE_STYLE = """
 <style>
-  .bet-card { border: 1px solid var(--border); border-radius: 10px; padding: 12px 14px; margin-bottom: 10px; background: var(--surface-2); }
+  .bet-card { border: 1px solid var(--border); border-radius: 3px; padding: 12px 14px; margin-bottom: 10px; background: var(--surface-2); }
   .bet-card-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
   .leg-row { padding: 6px 0; border-top: 1px solid var(--border); }
   .leg-row:first-of-type { border-top: none; }
@@ -52,45 +52,45 @@ PAGE_STYLE = """
   .leg-prop { color: var(--text-secondary); }
   .leg-sub { margin-top: 2px; }
   .leg-progress { margin-top: 5px; }
-  .leg-progress-track { height: 6px; border-radius: 999px; background: var(--surface-3); overflow: hidden; }
-  .leg-progress-fill { height: 100%; border-radius: 999px; background: var(--series-1); }
+  .leg-progress-track { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+  .leg-progress-fill { height: 100%; border-radius: 3px; background: var(--series-1); }
   .leg-progress-fill.leg-progress-hit { background: var(--status-good); }
   .leg-progress-fill.leg-progress-miss { background: var(--status-critical); }
   .leg-progress-label { font-size: 10.5px; color: var(--text-muted); margin-top: 2px; }
-  #signin-view { max-width: 360px; margin: 40px auto; background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 24px; }
-  #signin-view h2 { margin-top: 0; }
-  #signin-view input { display: block; width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 14px; }
-  #signin-view button { width: 100%; padding: 10px; border-radius: 8px; border: none; background: var(--series-1); color: #fff; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 14px; }
+  #signin-view { max-width: 340px; margin: 24px 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: 3px; padding: 18px 20px; }
+  #signin-view h2 { margin: 0 0 12px; font-size: 16px; }
+  #signin-view input { display: block; width: 100%; box-sizing: border-box; margin-bottom: 10px; padding: 9px 11px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 14px; }
+  #signin-view button { width: 100%; padding: 10px; border-radius: 3px; border: none; background: var(--series-1); color: #fff; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 14px; }
   .bet-form-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
-  .bet-form-row input, .bet-form-row select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 13.5px; }
+  .bet-form-row input, .bet-form-row select { padding: 8px 10px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 13.5px; }
   .leg-input-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; align-items: center; }
-  .leg-input-row input, .leg-input-row select { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 13.5px; }
+  .leg-input-row input, .leg-input-row select { padding: 8px 10px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 13.5px; }
   .leg-early-win-label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-secondary); }
   .bet-bonus-label { display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-secondary); }
   .leg-input-row .leg-entity { width: 100%; box-sizing: border-box; }
   .entity-search-wrap { position: relative; flex: 1; min-width: 160px; }
-  .entity-suggestions { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; z-index: 20; max-height: 220px; overflow-y: auto; margin-top: 2px; box-shadow: var(--shadow); }
+  .entity-suggestions { display: none; position: absolute; top: 100%; left: 0; right: 0; background: var(--surface-1); border: 1px solid var(--border); border-radius: 3px; z-index: 20; max-height: 220px; overflow-y: auto; margin-top: 2px; box-shadow: var(--shadow); }
   .entity-suggestion { padding: 8px 10px; cursor: pointer; font-size: 13.5px; }
   .entity-suggestion:hover, .entity-suggestion.active { background: var(--surface-3); }
   .entity-suggestion .sub { color: var(--text-secondary); font-size: 12px; }
   .leg-input-row.leg-resolved .entity-search-wrap .leg-entity { border-color: var(--status-good); }
-  .leg-remove-btn { width: 28px; height: 28px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); cursor: pointer; font-family: inherit; font-size: 16px; line-height: 1; padding: 0; }
+  .leg-remove-btn { width: 28px; height: 28px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-secondary); cursor: pointer; font-family: inherit; font-size: 16px; line-height: 1; padding: 0; }
   .leg-remove-btn:hover { background: var(--status-critical); border-color: var(--status-critical); color: #fff; }
-  #bet-form button, #add-leg-btn { padding: 9px 16px; border-radius: 999px; border: none; background: var(--series-1); color: #fff; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 13px; margin-right: 8px; margin-top: 4px; }
+  #bet-form button, #add-leg-btn { padding: 9px 16px; border-radius: 3px; border: none; background: var(--series-1); color: #fff; font-weight: 600; cursor: pointer; font-family: inherit; font-size: 13px; margin-right: 8px; margin-top: 4px; }
   #add-leg-btn { background: var(--surface-3); color: var(--text-primary); }
-  #signout-btn { margin-top: 16px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; font-family: inherit; }
+  #signout-btn { margin-top: 16px; padding: 8px 16px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; font-family: inherit; }
   .form-error { color: var(--status-critical); font-size: 13px; margin-top: 6px; }
-  .bet-edit-btn, .bet-delete-btn { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; font-family: inherit; font-size: 12px; margin-left: 6px; }
+  .bet-edit-btn, .bet-delete-btn { padding: 4px 10px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; font-family: inherit; font-size: 12px; margin-left: 6px; }
   .bet-delete-btn { color: var(--status-critical); }
-  .bet-edit-form { margin: 10px 0; padding: 10px; border-radius: 8px; background: var(--surface-1); border: 1px solid var(--border); }
-  .bet-edit-form input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 13.5px; }
-  .edit-save-btn, .edit-cancel-btn { padding: 7px 14px; border-radius: 999px; border: none; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 600; margin-top: 8px; margin-right: 6px; }
+  .bet-edit-form { margin: 10px 0; padding: 10px; border-radius: 3px; background: var(--surface-1); border: 1px solid var(--border); }
+  .bet-edit-form input { padding: 8px 10px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 13.5px; }
+  .edit-save-btn, .edit-cancel-btn { padding: 7px 14px; border-radius: 3px; border: none; cursor: pointer; font-family: inherit; font-size: 12.5px; font-weight: 600; margin-top: 8px; margin-right: 6px; }
   .edit-save-btn { background: var(--series-1); color: #fff; }
   .edit-cancel-btn { background: var(--surface-3); color: var(--text-primary); }
   .bets-filter-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
-  .bets-filter-row select, .bets-filter-row input { padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 13px; }
+  .bets-filter-row select, .bets-filter-row input { padding: 8px 10px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 13px; }
   .bets-filter-row .sub { font-size: 12.5px; }
-  #bet-filter-clear { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; font-family: inherit; font-size: 12.5px; }
+  #bet-filter-clear { padding: 8px 14px; border-radius: 3px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); cursor: pointer; font-family: inherit; font-size: 12.5px; }
 </style>
 """
 
@@ -1324,30 +1324,24 @@ def render_html():
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>MLB Player Props -- My Bets</title>
+<title>MLB Player Props: my bets</title>
+{FAVICON}
 {STYLE}
 {PAGE_STYLE}
 </head>
 <body>
   <div class="page">
-    <div class="header-band">
-      <div class="header-top">
-        <div>
-          <h1>My Bets</h1>
-          <div class="meta">Personal wager tracker &middot; sign in to view</div>
-        </div>
-        <div class="header-actions">
-          <a class="nav-link" href="index.html">&larr; Back to Dashboard</a>
-          <button id="themeToggle" class="theme-toggle" type="button">Switch to dark</button>
-        </div>
-      </div>
+    {masthead_html("bets")}
+    <div class="page-head">
+      <h1>My bets</h1>
+      <div class="meta">Private tracker for my own wagers. Sign-in required; nothing here is public.</div>
     </div>
 
     <div id="signin-view">
       <h2>Sign in</h2>
       <input type="email" id="email" placeholder="Email" autocomplete="username">
       <input type="password" id="password" placeholder="Password" autocomplete="current-password">
-      <button id="signin-btn" type="button">Sign In</button>
+      <button id="signin-btn" type="button">Sign in</button>
       <div id="signin-error" class="form-error"></div>
     </div>
 

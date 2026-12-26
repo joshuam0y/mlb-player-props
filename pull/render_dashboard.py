@@ -16,7 +16,7 @@ rather than a raw stat dump -- this project doesn't pull real sportsbook
 lines (see README), so that hit-rate is what you compare against whatever
 number FanDuel/Sleeper shows you, not a claim that we know their line.
 
-Layout: colored header band, stat-tile summary row, a collapsed Injury
+Layout: text masthead (masthead_html), a ruled summary-number strip, a collapsed Injury
 Report, collapsed Top Overs/Top Unders leaderboards (batters AND
 pitchers), a filter toolbar (date / batter-or-pitcher / prop category /
 team-or-player search / confirmed-only), then games grouped by date as
@@ -43,77 +43,107 @@ STYLE = """
 <style>
   :root {
     color-scheme: light;
-    --surface-1: #ffffff; --surface-2: #f1f4f9; --surface-3: #e8edf5;
-    --text-primary: #0b1e33; --text-secondary: #48566b; --text-muted: #8592a6;
-    --gridline: #e1e7ef; --border: rgba(11,30,51,0.09);
-    --status-good: #0f9d58; --status-warning: #f5a623; --status-serious: #ef6c4d; --status-critical: #e0333f;
-    --badge-neutral-bg: #e6ebf3; --badge-neutral-text: #48566b;
-    --series-1: #0057ff; --series-1-bg: rgba(0,87,255,0.10);
-    --header-grad: linear-gradient(135deg, #002d80, #0057ff);
-    --shadow: 0 1px 2px rgba(11,30,51,0.05), 0 6px 16px rgba(11,30,51,0.06);
+    --surface-1: #ffffff; --surface-2: #f5f5f2; --surface-3: #ededea;
+    --text-primary: #161616; --text-secondary: #474747; --text-muted: #737373;
+    --gridline: #e3e3df; --border: #d4d4cf;
+    --status-good: #1d7a3a; --status-warning: #a86400; --status-serious: #b4481f; --status-critical: #b42318;
+    --badge-neutral-bg: #ededea; --badge-neutral-text: #474747;
+    --series-1: #16457a; --series-1-bg: rgba(22,69,122,0.08);
+    --header-grad: #16457a;
+    --shadow: none;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
       color-scheme: dark;
-      --surface-1: #101d34; --surface-2: #0a1626; --surface-3: #16263f;
-      --text-primary: #f4f7fb; --text-secondary: #b7c3d6; --text-muted: #7c8aa2;
-      --gridline: #21324c; --border: rgba(255,255,255,0.09);
-      --badge-neutral-bg: #1b2c46; --badge-neutral-text: #b7c3d6;
-      --series-1: #3d8bff; --series-1-bg: rgba(61,139,255,0.18);
-      --header-grad: linear-gradient(135deg, #041730, #0c2c5c);
-      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 20px rgba(0,0,0,0.35);
+      --surface-1: #1c1c1c; --surface-2: #131313; --surface-3: #262626;
+      --text-primary: #ededed; --text-secondary: #b8b8b8; --text-muted: #8c8c8c;
+      --gridline: #2e2e2e; --border: #3d3d3d;
+      --status-good: #57b56f; --status-warning: #d9a03a; --status-serious: #e07a4f; --status-critical: #e8665c;
+      --badge-neutral-bg: #2a2a2a; --badge-neutral-text: #b8b8b8;
+      --series-1: #7fb0e3; --series-1-bg: rgba(127,176,227,0.12);
+      --header-grad: #1f3d5e;
+      --shadow: none;
     }
   }
   :root[data-theme="dark"] {
     color-scheme: dark;
-    --surface-1: #101d34; --surface-2: #0a1626; --surface-3: #16263f;
-    --text-primary: #f4f7fb; --text-secondary: #b7c3d6; --text-muted: #7c8aa2;
-    --gridline: #21324c; --border: rgba(255,255,255,0.09);
-    --badge-neutral-bg: #1b2c46; --badge-neutral-text: #b7c3d6;
-    --series-1: #3d8bff; --series-1-bg: rgba(61,139,255,0.18);
-    --header-grad: linear-gradient(135deg, #041730, #0c2c5c);
-    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 8px 20px rgba(0,0,0,0.35);
+    --surface-1: #1c1c1c; --surface-2: #131313; --surface-3: #262626;
+    --text-primary: #ededed; --text-secondary: #b8b8b8; --text-muted: #8c8c8c;
+    --gridline: #2e2e2e; --border: #3d3d3d;
+    --status-good: #57b56f; --status-warning: #d9a03a; --status-serious: #e07a4f; --status-critical: #e8665c;
+    --badge-neutral-bg: #2a2a2a; --badge-neutral-text: #b8b8b8;
+    --series-1: #7fb0e3; --series-1-bg: rgba(127,176,227,0.12);
+    --header-grad: #1f3d5e;
+    --shadow: none;
   }
   * { box-sizing: border-box; }
   body {
     margin: 0; background: var(--surface-2); color: var(--text-primary);
-    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    font-size: 14px; line-height: 1.4; font-variant-numeric: tabular-nums;
+    border-top: 3px solid var(--series-1);
   }
-  .page { max-width: 1100px; margin: 0 auto; padding: 20px 20px 60px; }
+  a { color: var(--series-1); }
+  .page { max-width: 1120px; margin: 0 auto; padding: 0 20px 80px; }
 
-  .header-band {
-    background: var(--header-grad); color: #ffffff; border-radius: 14px;
-    padding: 18px 20px; margin-bottom: 16px; box-shadow: var(--shadow);
+  /* Site masthead: plain text nav on the page background, one thin rule
+     underneath. Shared by all three pages via masthead_html(). */
+  .masthead {
+    display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap;
+    gap: 6px 20px; padding: 12px 0 10px; border-bottom: 1px solid var(--border);
   }
-  .header-top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; }
-  .header-band h1 { font-size: 21px; margin: 0; letter-spacing: -0.01em; color: #ffffff; }
-  .header-band .meta { color: rgba(255,255,255,0.78); font-size: 12.5px; margin-top: 2px; }
-  .header-actions { display: flex; align-items: center; gap: 10px; }
+  .brand-name { font-weight: 700; font-size: 15px; color: var(--text-primary); text-decoration: none; letter-spacing: -0.01em; }
+  .brand-tag { color: var(--text-muted); font-size: 12.5px; margin-left: 10px; }
+  .masthead-nav { display: flex; align-items: baseline; gap: 18px; font-size: 13px; }
+  .masthead-nav a { color: var(--text-secondary); text-decoration: none; padding-bottom: 2px; border-bottom: 2px solid transparent; }
+  .masthead-nav a:hover { color: var(--text-primary); }
+  .masthead-nav a.active { color: var(--text-primary); font-weight: 600; border-bottom-color: var(--series-1); }
   .theme-toggle {
-    background: rgba(255,255,255,0.14); color: #ffffff; border: 1px solid rgba(255,255,255,0.3);
-    border-radius: 999px; padding: 7px 14px; font-size: 12.5px; font-weight: 600; cursor: pointer;
-    font-family: inherit;
+    background: none; color: var(--text-secondary); border: 1px solid var(--border);
+    border-radius: 3px; padding: 2px 8px; font-size: 12px; cursor: pointer; font-family: inherit;
   }
-  .theme-toggle:hover { background: rgba(255,255,255,0.22); }
-  .nav-link {
-    color: #ffffff; font-size: 12.5px; font-weight: 600; text-decoration: none;
-    border: 1px solid rgba(255,255,255,0.3); border-radius: 999px; padding: 7px 14px;
+  .theme-toggle:hover { color: var(--text-primary); border-color: var(--text-muted); }
+  .page-head { padding: 22px 0 4px; }
+  .page-head h1 { font-size: 26px; line-height: 1.15; margin: 0; font-weight: 700; letter-spacing: -0.015em; }
+  .page-head .meta { color: var(--text-muted); font-size: 13px; margin-top: 4px; }
+  .page-head .lede { color: var(--text-secondary); font-size: 14px; margin: 8px 0 0; max-width: 720px; }
+  @media (max-width: 640px) {
+    .page { padding: 0 14px 80px; }
+    .brand-tag { display: none; }
+    .masthead-nav { gap: 14px; }
+    .page-head h1 { font-size: 22px; }
   }
-  .nav-link:hover { background: rgba(255,255,255,0.14); }
 
   .notes {
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
-    padding: 14px 16px; margin: 14px 0; font-size: 13px; color: var(--text-secondary);
-    box-shadow: var(--shadow); white-space: pre-wrap;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 3px;
+    padding: 12px 14px; margin: 14px 0; font-size: 13px; color: var(--text-secondary); white-space: pre-wrap;
   }
 
-  .stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 14px 0; }
-  .stat-tile {
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
-    padding: 12px 14px; box-shadow: var(--shadow); border-top: 3px solid var(--series-1);
+  /* Summary numbers as one ruled strip, not a row of floating cards. */
+  .stat-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 0;
+    margin: 16px 0; border-top: 2px solid var(--text-primary); border-bottom: 1px solid var(--border);
   }
-  .stat-value { font-size: 22px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .stat-label { font-size: 11.5px; color: var(--text-muted); margin-top: 3px; }
+  .stat-tile { padding: 10px 14px 10px 0; }
+  .stat-value { font-size: 24px; font-weight: 600; line-height: 1.1; letter-spacing: -0.01em; }
+  .stat-label { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+  @media (max-width: 640px) {
+    .stat-row { grid-template-columns: repeat(3, 1fr); }
+    .stat-value { font-size: 20px; }
+  }
+
+  .section-label {
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-primary); margin: 26px 0 8px; padding-bottom: 5px; border-bottom: 2px solid var(--text-primary);
+  }
+  /* Offseason / no-slate state */
+  .empty-state { margin: 8px 0 0; }
+  .empty-state h2 { font-size: 17px; margin: 0 0 4px; }
+  .empty-state p { color: var(--text-secondary); margin: 0 0 6px; max-width: 680px; }
+  table.data td.num, table.data th.num { text-align: right; }
+  table.data td:first-child { color: var(--text-primary); }
+  table.data td.sub-cell { color: var(--text-muted); }
+  .table-note { color: var(--text-muted); font-size: 12px; margin-top: 6px; }
 
   .toolbar {
     position: sticky; top: 0; z-index: 5; display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
@@ -121,29 +151,32 @@ STYLE = """
   }
   .toolbar select, .toolbar input[type="text"] {
     background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border);
-    border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit;
+    border-radius: 3px; padding: 7px 10px; font-size: 13px; font-family: inherit;
   }
   .toolbar input[type="text"] { min-width: 200px; }
   .toolbar label { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
   .toolbar .count { font-size: 12px; color: var(--text-muted); margin-left: auto; }
 
   .date-heading {
-    font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
-    color: var(--text-muted); margin: 22px 0 10px; padding-top: 4px;
+    font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-primary); margin: 26px 0 0; padding-bottom: 5px; border-bottom: 2px solid var(--text-primary);
   }
   .date-heading:first-child { margin-top: 0; }
+  .date-count { font-weight: 400; color: var(--text-muted); text-transform: none; letter-spacing: 0; margin-left: 6px; }
 
   details.game-card {
     /* No overflow:hidden here -- it would establish a clipping scroll
        container that breaks position:sticky on the summary below. Corners
        are rounded on the summary/body directly instead. */
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
-    margin-bottom: 10px; box-shadow: var(--shadow);
+    background: var(--surface-1); border: 1px solid var(--border); border-top: none; border-radius: 0;
   }
-  details.game-card:not([open]) summary.game-summary { border-radius: 12px; }
+  details.game-card[open] { margin: 0 0 12px; border-top: 1px solid var(--border); }
+  details.game-card[open] + details.game-card { border-top: 1px solid var(--border); }
+  details.game-card:not([open]) summary.game-summary { border-radius: 0; }
+  summary.game-summary:hover { background: var(--surface-2); }
   details.game-card[open] summary { border-bottom: 1px solid var(--gridline); }
   summary.game-summary {
-    cursor: pointer; padding: 12px 16px; display: flex; justify-content: space-between;
+    cursor: pointer; padding: 10px 14px; display: flex; justify-content: space-between;
     align-items: center; flex-wrap: wrap; gap: 8px; list-style: none;
     /* Sticky while a card is open and scrolled into -- the whole point of
        an open game card is its (long) body, so without this, closing it
@@ -153,16 +186,16 @@ STYLE = """
        top:0 with a higher z-index, so stacking both at top:0 let the
        toolbar paint over this summary's own title/score instead of
        sitting above it. Falls back to 0px on pages with no toolbar. */
-    position: sticky; top: var(--sticky-offset, 0px); z-index: 3; background: var(--surface-1); border-radius: 12px 12px 0 0;
+    position: sticky; top: var(--sticky-offset, 0px); z-index: 3; background: var(--surface-1); border-radius: 0;
   }
   summary.game-summary::-webkit-details-marker, summary.picks-summary::-webkit-details-marker { display: none; }
   summary.game-summary::before, summary.picks-summary::before {
     content: ""; display: inline-block; width: 0; height: 0; margin-right: 10px; flex-shrink: 0;
     border-top: 4px solid transparent; border-bottom: 4px solid transparent;
-    border-left: 5px solid var(--text-muted); transition: transform 0.12s;
+    border-left: 5px solid var(--text-muted);
   }
   details[open] summary.game-summary::before, details[open] summary.picks-summary::before { transform: rotate(90deg); }
-  .matchup-title { font-size: 14.5px; font-weight: 600; }
+  .matchup-title { font-size: 14.5px; font-weight: 600; margin-right: auto; }
   /* Always its own full-width row (like .game-line below) with nowrap +
      ellipsis, so time/status/venue truncate instead of wrapping onto a
      second line -- min-width:0 is required here because it's a flex item:
@@ -178,7 +211,7 @@ STYLE = """
   .proj-picks { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
   .proj-picks b { color: var(--text-primary); }
   .summary-flags { display: flex; gap: 6px; flex-wrap: wrap; }
-  .game-body { padding: 4px 16px 16px; border-radius: 0 0 12px 12px; overflow: hidden; }
+  .game-body { padding: 4px 16px 16px; border-radius: 0 0 3px 3px; overflow: hidden; }
 
   .teams { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 8px; }
   /* Below 720px, side-by-side becomes stacked -- both teams' full batter
@@ -196,7 +229,7 @@ STYLE = """
     .teams[data-active-side="home"] .team-col[data-side="away"] { display: none; }
   }
   .team-tab {
-    flex: 1; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+    flex: 1; padding: 8px 10px; border-radius: 3px; border: 1px solid var(--border);
     background: var(--surface-2); color: var(--text-secondary); font-family: inherit;
     font-size: 12.5px; font-weight: 600; cursor: pointer; text-align: center;
   }
@@ -222,7 +255,7 @@ STYLE = """
     .batter-block table, .batter-block tbody { display: block; width: 100%; }
     .batter-block thead { display: none; }
     .batter-block tr.player-row {
-      display: block; border: 1px solid var(--border); border-radius: 8px;
+      display: block; border: 1px solid var(--border); border-radius: 3px;
       padding: 10px 12px; margin-bottom: 8px; background: var(--surface-1) !important;
     }
     .batter-block tr.prop-detail { display: block; }
@@ -256,27 +289,27 @@ STYLE = """
   .team-form { margin-bottom: 8px; }
   .team-form:empty { display: none; }
   .team-ai-summary {
-    background: var(--surface-2); border-radius: 8px; padding: 8px 10px; margin-bottom: 10px;
+    background: var(--surface-2); border-radius: 3px; padding: 8px 10px; margin-bottom: 10px;
     font-size: 12px; line-height: 1.45; color: var(--text-secondary);
   }
   .team-ai-summary b { color: var(--text-primary); }
+  /* Flags are small outlined labels, not filled pills: color carries the
+     meaning (green = favorable/hit, red = unfavorable/miss, amber =
+     injury/streak, gray = neutral), and only graded results (HIT/MISS)
+     and alerts get a solid fill so they stand out from pre-game context. */
   .badge {
-    display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 700;
-    padding: 2px 7px; border-radius: 999px; line-height: 1.6; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600;
+    letter-spacing: 0.03em; padding: 0 4px; border-radius: 2px; line-height: 16px; white-space: nowrap;
+    border: 1px solid currentColor; background: transparent;
   }
-  .badge-confirmed { background: var(--series-1); color: white; }
-  .badge-projected { background: var(--badge-neutral-bg); color: var(--badge-neutral-text); }
-  .badge-hot { background: var(--status-good); color: white; }
-  .badge-cold { background: var(--status-critical); color: white; }
-  .badge-injury { background: var(--status-warning); color: #1a1a19; }
-  .badge-hit { background: var(--status-good); color: white; }
-  .badge-miss { background: var(--status-critical); color: white; }
-  .badge-dnp { background: var(--badge-neutral-bg); color: var(--badge-neutral-text); }
-  .badge-matchup { background: var(--series-1); color: white; }
-  .badge-streak { background: var(--status-warning); color: #1a1a19; }
-  .badge-caveat { background: var(--badge-neutral-bg); color: var(--text-secondary); }
-  .badge-alert { background: var(--status-critical); color: white; }
-  .badge-favorite { background: var(--status-critical); color: white; }
+  .badge-confirmed, .badge-matchup { color: var(--series-1); }
+  .badge-projected, .badge-dnp, .badge-caveat { color: var(--text-muted); border-color: var(--border); }
+  .badge-hot { color: var(--status-good); }
+  .badge-cold { color: var(--status-critical); }
+  .badge-injury, .badge-streak { color: var(--status-warning); }
+  .badge-hit { background: var(--status-good); border-color: var(--status-good); color: var(--surface-1); }
+  .badge-miss { background: var(--status-critical); border-color: var(--status-critical); color: var(--surface-1); }
+  .badge-alert, .badge-favorite { background: var(--status-critical); border-color: var(--status-critical); color: var(--surface-1); }
   .game-time { font-variant-numeric: tabular-nums; }
   .pitcher-row { cursor: pointer; }
   .pitcher-line { font-size: 13px; margin-bottom: 4px; color: var(--text-secondary); }
@@ -284,10 +317,10 @@ STYLE = """
   .team-summary { list-style: disc; margin: 0 0 8px; padding-left: 18px; font-size: 12.5px; color: var(--text-secondary); }
   .team-summary li { margin-bottom: 3px; }
   table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-  th { text-align: left; color: var(--text-muted); font-weight: 500; font-size: 11px; padding: 5px 6px; border-bottom: 1px solid var(--gridline); }
+  th { text-align: left; color: var(--text-muted); font-weight: 600; font-size: 11px; padding: 5px 6px; border-bottom: 1px solid var(--text-muted); white-space: nowrap; }
   td { padding: 6px; border-bottom: 1px solid var(--gridline); vertical-align: top; }
   tbody tr:last-child td { border-bottom: none; }
-  tbody tr.player-row:nth-child(4n+1), tbody tr.player-row:nth-child(4n+2) { background: var(--surface-3); }
+  tbody tr.player-row td { border-top: 1px solid var(--gridline); }
   tr.player-row { cursor: pointer; }
   tr.player-row:hover { background: var(--series-1-bg); }
   .name-cell { font-weight: 600; }
@@ -300,7 +333,7 @@ STYLE = """
   }
   /* best_prop_star() in build_props.py -- one player per team side, batter
      or pitcher, with the single strongest pre-game Best prop signal. */
-  .star-badge { color: #f5b400; font-size: 13px; vertical-align: middle; }
+  .star-badge { color: #c58a00; font-size: 12px; vertical-align: middle; }
   /* User-toggled favorite -- a heart, not a star, so it's never visually
      confused with the model's own read-only "Best prop" star badge above. */
   .favorite-toggle {
@@ -310,13 +343,13 @@ STYLE = """
   .favorite-toggle.active { color: var(--status-critical); }
   #favorites-btn {
     position: fixed; bottom: 20px; right: 20px; z-index: 50;
-    background: var(--series-1); color: #fff; border: none; border-radius: 999px;
-    padding: 12px 18px; font-weight: 700; font-size: 13px; cursor: pointer; box-shadow: var(--shadow);
+    background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--text-muted); border-radius: 3px;
+    padding: 6px 10px; font-weight: 600; font-size: 12.5px; cursor: pointer; font-family: inherit;
   }
   #favorites-panel {
-    position: fixed; bottom: 72px; right: 20px; z-index: 50; width: 320px; max-height: 60vh;
+    position: fixed; bottom: 58px; right: 20px; z-index: 50; width: 320px; max-height: 60vh;
     overflow-y: auto; background: var(--surface-1); border: 1px solid var(--border);
-    border-radius: 12px; box-shadow: var(--shadow); padding: 10px; display: none;
+    border-radius: 3px; box-shadow: 0 4px 18px rgba(0,0,0,0.14); padding: 10px; display: none;
   }
   #favorites-panel.open { display: block; }
   #favorites-panel .picks-heading { margin: 2px 6px 8px; }
@@ -330,7 +363,7 @@ STYLE = """
   }
   .favorite-empty { color: var(--text-muted); font-size: 13px; padding: 8px 6px; }
   @media (max-width: 640px) {
-    #favorites-panel { left: 12px; right: 12px; width: auto; bottom: 72px; }
+    #favorites-panel { left: 12px; right: 12px; width: auto; bottom: 52px; }
     #favorites-btn { right: 12px; bottom: 12px; }
   }
 
@@ -338,17 +371,15 @@ STYLE = """
     position: fixed; top: 0; left: 0; right: 0; z-index: 100;
     display: flex; justify-content: center; align-items: center; gap: 12px;
     background: var(--header-grad); color: #fff; padding: 10px 16px;
-    font-size: 13px; font-weight: 600; box-shadow: var(--shadow);
-    animation: newDataSlideIn 0.25s ease-out;
+    font-size: 13px; font-weight: 600;
   }
   #newDataBanner button {
     background: rgba(255,255,255,0.18); color: #fff; border: 1px solid rgba(255,255,255,0.35);
-    border-radius: 999px; padding: 5px 14px; font-size: 12.5px; font-weight: 700;
+    border-radius: 3px; padding: 5px 14px; font-size: 12.5px; font-weight: 700;
     cursor: pointer; font-family: inherit;
   }
   #newDataBanner button:hover { background: rgba(255,255,255,0.28); }
   #newDataBanner .dismiss { background: none; border: none; color: rgba(255,255,255,0.75); font-size: 16px; padding: 0 4px; }
-  @keyframes newDataSlideIn { from { transform: translateY(-100%); } to { transform: translateY(0); } }
   /* Live-tracker highlights the batter/pitcher currently in the game --
      set/cleared by highlightActivePlayers() every poll, matched against
      these rows by the same person id the boxscore uses. A tinted row
@@ -356,8 +387,8 @@ STYLE = """
      another rounded .badge pill -- so "who's up right now" reads as a
      highlight on the row itself, distinct from the HOT/COLD/matchup
      bubbles rather than just one more bubble among them. */
-  tr.player-row.is-batting { background: rgba(15,157,88,0.12); }
-  tr.player-row.is-ondeck { background: rgba(245,166,35,0.12); }
+  tr.player-row.is-batting { background: rgba(29,122,58,0.10); }
+  tr.player-row.is-ondeck { background: rgba(168,100,0,0.08); }
   tr.player-row.is-batting td.name-cell, tr.player-row.is-ondeck td.name-cell { font-weight: 700; }
   .live-tag-text {
     margin-left: 6px; font-size: 10px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em;
@@ -374,7 +405,7 @@ STYLE = """
   .sub { color: var(--text-muted); font-size: 11px; }
   .headline-link { color: var(--series-1); text-decoration: none; font-size: 11px; }
   .headline-link:hover { text-decoration: underline; }
-  .empty { color: var(--text-muted); font-size: 13px; padding: 40px 20px; text-align: center; }
+  .empty { color: var(--text-muted); font-size: 13px; padding: 16px 0; }
 
   /* Relief pitchers / pinch-hitters / defensive subs never get a table row
      of their own -- only players with a prop projection (the confirmed/
@@ -398,8 +429,8 @@ STYLE = """
 
   .boxscore-line:empty { display: none; }
   .boxscore-line {
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px;
-    padding: 8px 10px; margin-bottom: 6px; max-width: 220px;
+    background: var(--surface-1); border: 1px solid var(--gridline); border-radius: 2px;
+    padding: 6px 8px; margin-bottom: 6px; max-width: 220px;
   }
   .bx-header { margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
   .bx-volume { font-size: 11px; color: var(--text-muted); }
@@ -408,13 +439,8 @@ STYLE = """
   .bx-stat { display: flex; flex-direction: column; align-items: center; }
   .bx-stat b { font-size: 13.5px; line-height: 1.15; }
   .bx-stat small { font-size: 9px; color: var(--text-muted); letter-spacing: 0.03em; }
-  .badge-live { background: var(--status-critical); color: white; }
-  .badge-live::before {
-    content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%;
-    background: white; animation: bx-pulse 1.2s ease-in-out infinite;
-  }
-  @keyframes bx-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
-  .badge-final { background: var(--badge-neutral-bg); color: var(--badge-neutral-text); }
+  .badge-live { background: var(--status-critical); border-color: var(--status-critical); color: var(--surface-1); }
+  .badge-final { color: var(--text-muted); border-color: var(--border); }
 
   /* Client-side live tracker (live_tracker in SCRIPT below) -- populated by
      polling MLB's own live-feed API directly from the browser, not by our
@@ -432,7 +458,7 @@ STYLE = """
      way only the genuinely short summary strip ever gets pinned. */
   .live-tracker:empty, .live-detail:empty { display: none; }
   .live-tracker, .live-detail {
-    width: 100%; padding: 12px 14px; border-radius: 10px;
+    width: 100%; padding: 12px 14px; border-radius: 3px;
     background: var(--surface-2); border: 1px solid var(--border); font-size: 12.5px;
   }
   .live-tracker { margin-top: 8px; }
@@ -445,7 +471,7 @@ STYLE = """
   .live-field-row { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
   .live-state-panel {
     display: flex; flex-direction: column; align-items: center; gap: 6px;
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 3px;
     padding: 8px 12px; flex: none;
   }
   /* A thin outlined diamond path (the infield), not a filled background --
@@ -477,7 +503,7 @@ STYLE = """
      certain than it is. */
   .wp-panel { display: flex; flex-direction: column; gap: 4px; min-width: 140px; flex: 1 1 140px; }
   .wp-panel-label { font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .wp-bar { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: var(--surface-3); }
+  .wp-bar { display: flex; height: 8px; border-radius: 3px; overflow: hidden; background: var(--surface-3); }
   .wp-bar-away { background: var(--text-muted); }
   .wp-bar-home { background: var(--series-1); }
   .wp-teams { display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); white-space: nowrap; }
@@ -485,7 +511,7 @@ STYLE = """
 
   .sz-panel { display: flex; flex-direction: column; align-items: center; gap: 4px; flex: none; }
   .sz-panel-label { font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
-  .strike-zone { flex: none; border-radius: 6px; }
+  .strike-zone { flex: none; border-radius: 3px; }
   .sz-bg { fill: var(--surface-1); stroke: var(--border); stroke-width: 1; }
   .sz-zone { fill: rgba(127,127,127,0.06); stroke: var(--text-secondary); stroke-width: 1.75; }
   .pitch-dot-num { font-size: 8px; font-weight: 700; fill: white; pointer-events: none; }
@@ -524,7 +550,7 @@ STYLE = """
   .recent-plays { margin-bottom: 14px; }
   .plays-heading { font-size: 13px; font-weight: 700; margin-bottom: 6px; }
   .play-row {
-    font-size: 12.5px; padding: 5px 8px; border-radius: 6px; display: flex; gap: 8px;
+    font-size: 12.5px; padding: 5px 8px; border-radius: 3px; display: flex; gap: 8px;
     margin-bottom: 3px; background: var(--surface-2);
   }
   .play-inning { color: var(--text-muted); font-variant-numeric: tabular-nums; white-space: nowrap; text-transform: capitalize; min-width: 58px; }
@@ -532,7 +558,7 @@ STYLE = """
   /* A run actually scoring is the one event in this feed worth calling out
      at a glance -- MLB's own feed already flags it (about.isScoringPlay),
      no text-sniffing needed. */
-  .play-row.play-scoring { background: rgba(245,166,35,0.22); }
+  .play-row.play-scoring { background: rgba(168,100,0,0.12); }
   .play-row.play-scoring .play-inning { color: var(--text-primary); font-weight: 700; }
   .highlights-strip:empty { display: none; }
   .highlights-strip { margin-bottom: 14px; }
@@ -540,7 +566,7 @@ STYLE = """
   .highlights-row { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 4px; }
   .highlight-card { flex: none; width: 160px; cursor: pointer; }
   .highlight-thumb-wrap {
-    position: relative; width: 160px; height: 90px; border-radius: 8px; overflow: hidden; background: var(--surface-2);
+    position: relative; width: 160px; height: 90px; border-radius: 3px; overflow: hidden; background: var(--surface-2);
   }
   .highlight-thumb, .highlight-thumb-wrap video { width: 100%; height: 100%; object-fit: cover; display: block; background: #000; }
   .highlight-play {
@@ -550,33 +576,40 @@ STYLE = """
   }
   .highlight-duration {
     position: absolute; right: 4px; bottom: 4px; background: rgba(0,0,0,0.7); color: #fff;
-    font-size: 10.5px; padding: 1px 5px; border-radius: 4px; font-variant-numeric: tabular-nums;
+    font-size: 10.5px; padding: 1px 5px; border-radius: 3px; font-variant-numeric: tabular-nums;
   }
   .highlight-title {
     font-size: 11.5px; color: var(--text-secondary); margin-top: 4px; line-height: 1.3;
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
-  .best-prop { font-size: 11.5px; margin-top: 4px; padding: 3px 7px; border-radius: 6px; display: inline-block; }
-  .best-prop-over { background: var(--series-1-bg); color: var(--series-1); }
-  .best-prop-under { background: rgba(224,51,63,0.14); color: var(--status-critical); }
+  .best-prop { font-size: 11.5px; margin-top: 4px; padding: 0 0 0 6px; display: inline-block; border-left: 2px solid currentColor; }
+  .best-prop-over { color: var(--series-1); }
+  .best-prop-under { color: var(--status-critical); }
   /* Deliberately a plain colored line, not a pill like .best-prop above --
      this is a different signal (today's matchup-adjusted lean, next to
      the actual box score once the game's started) and shouldn't be
      visually interchangeable with it. */
   .matchup-lean { font-size: 11.5px; font-weight: 600; margin: 4px 0; }
-  .matchup-explain { font-size: 11.5px; margin-top: 6px; padding: 5px 8px; border-radius: 6px; }
-  .matchup-explain-good { background: var(--series-1-bg); color: var(--series-1); }
-  .matchup-explain-tough { background: rgba(224,51,63,0.14); color: var(--status-critical); }
-  .matchup-explain-caveat { background: var(--badge-neutral-bg); color: var(--text-secondary); }
-  .grade-row { font-size: 12.5px; padding: 6px 8px; border-radius: 6px; margin-top: 4px; display: flex; justify-content: space-between; gap: 10px; }
-  .grade-hit { background: rgba(15,157,88,0.14); color: var(--status-good); }
-  .grade-miss { background: rgba(224,51,63,0.14); color: var(--status-critical); }
-  .grade-no_data { background: var(--badge-neutral-bg); color: var(--text-secondary); }
-  .grade-neutral { background: var(--badge-neutral-bg); color: var(--text-secondary); }
+  .matchup-explain { font-size: 11.5px; margin-top: 6px; padding: 2px 0 2px 8px; border-left: 2px solid currentColor; }
+  .matchup-explain-good { color: var(--series-1); }
+  .matchup-explain-tough { color: var(--status-critical); }
+  .matchup-explain-caveat { color: var(--text-secondary); border-left-color: var(--border); }
+  /* Graded-result lists on Track Record: plain ruled rows, outcome color
+     only on the verdict text at the right. */
+  .grade-row { font-size: 12.5px; padding: 5px 0; border-bottom: 1px solid var(--gridline); display: flex; justify-content: space-between; gap: 12px; color: var(--text-secondary); }
+  .grade-row b { color: var(--text-primary); font-weight: 600; }
+  .grade-row > span:last-child { text-align: right; white-space: nowrap; }
+  .grade-hit > span:last-child { color: var(--status-good); font-weight: 600; }
+  .grade-miss > span:last-child { color: var(--status-critical); font-weight: 600; }
+  .grade-no_data > span:last-child, .grade-neutral > span:last-child { color: var(--text-muted); }
+  @media (max-width: 640px) {
+    .grade-row { flex-direction: column; gap: 1px; }
+    .grade-row > span:last-child { text-align: left; white-space: normal; }
+  }
 
   .prop-detail td { background: var(--surface-2); }
   .prop-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; padding: 6px 2px; }
-  .prop-cat { background: var(--surface-1); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .prop-cat { background: var(--surface-1); border: 1px solid var(--border); border-radius: 3px; padding: 8px 10px; }
   .prop-cat-label { font-weight: 600; font-size: 12.5px; margin-bottom: 4px; }
   .prop-bars { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 36px; margin: 6px 0 6px; }
   .prop-bar { position: relative; z-index: 1; flex: 1; border-radius: 2px 2px 0 0; min-height: 3px; cursor: default; }
@@ -601,7 +634,7 @@ STYLE = """
      than one per bar (a multi-day dashboard can render hundreds of these). */
   .chart-tooltip {
     position: fixed; z-index: 60; background: var(--text-primary); color: var(--surface-1);
-    font-size: 11.5px; font-weight: 600; padding: 5px 8px; border-radius: 6px;
+    font-size: 11.5px; font-weight: 600; padding: 5px 8px; border-radius: 3px;
     pointer-events: none; box-shadow: var(--shadow); white-space: nowrap;
     opacity: 0; transform: translate(-50%, -100%) translateY(-6px); transition: opacity 0.1s;
   }
@@ -610,7 +643,7 @@ STYLE = """
     display: flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--text-secondary); margin-bottom: 4px;
   }
   .prop-line-input input {
-    width: 52px; padding: 2px 5px; border-radius: 5px; border: 1px solid var(--border);
+    width: 52px; padding: 2px 5px; border-radius: 3px; border: 1px solid var(--border);
     background: var(--surface-2); color: var(--text-primary); font-family: inherit; font-size: 11.5px;
   }
   .prop-line-reset {
@@ -623,38 +656,51 @@ STYLE = """
   .injury-report table { margin-top: 8px; }
 
   .picks-section {
-    background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px;
-    margin: 14px 0; box-shadow: var(--shadow); overflow: hidden;
+    background: var(--surface-1); border: 1px solid var(--border); border-radius: 3px;
+    margin: 12px 0; overflow: hidden;
   }
   .picks-section[open] summary.picks-summary { border-bottom: 1px solid var(--gridline); }
   summary.picks-summary {
-    cursor: pointer; padding: 13px 16px; display: flex; align-items: center; gap: 10px; list-style: none;
+    cursor: pointer; padding: 10px 14px; display: flex; align-items: center; gap: 10px; list-style: none;
   }
+  summary.picks-summary:hover { background: var(--surface-2); }
   .picks-heading { font-size: 15px; font-weight: 700; }
-  .picks-count { font-size: 12px; color: var(--text-muted); margin-left: auto; }
-  .picks-subheading { font-size: 12px; color: var(--text-muted); padding: 0 16px; margin-top: 10px; }
+  .picks-count { font-size: 12px; color: var(--text-muted); margin-left: auto; white-space: nowrap; }
+  .picks-subheading { font-size: 12.5px; color: var(--text-secondary); padding: 0 14px; margin-top: 10px; max-width: 820px; }
   .pick-group-label {
-    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
-    color: var(--text-muted); padding: 12px 16px 0;
+    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-muted); padding: 14px 14px 4px; border-bottom: 1px solid var(--text-muted); margin: 0 14px; padding-left: 0;
   }
-  .picks-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; padding: 10px 16px 16px; }
+  /* Ranked picks render as dense list rows (rank | player | best angle |
+     status), not a grid of cards. Same DOM as before, laid out with grid
+     areas so the live-tracker hooks (.pick-badges etc.) are untouched. */
+  .picks-grid { display: block; padding: 0 14px 12px; }
   .pick-card {
-    background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
-    padding: 12px 14px;
+    display: grid; grid-template-columns: 76px minmax(0, 290px) minmax(0, 1fr) 170px;
+    grid-template-areas: "rank name category badges" "rank matchup reasons badges";
+    column-gap: 16px; row-gap: 1px; padding: 8px 0; border-bottom: 1px solid var(--gridline);
   }
-  .pick-card-over { border-left: 4px solid var(--status-good); }
-  .pick-card-under { border-left: 4px solid var(--status-critical); }
-  .pick-rank { font-size: 11px; color: var(--text-muted); font-weight: 700; }
-  .pick-name { font-size: 14.5px; font-weight: 700; margin: 2px 0; }
-  .pick-matchup { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; }
-  .pick-badges { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 6px; }
-  .pick-reasons { font-size: 12px; color: var(--text-secondary); margin-bottom: 6px; padding-left: 18px; }
-  .pick-reasons li { margin-bottom: 2px; }
-  .pick-category {
-    font-size: 12.5px; font-weight: 600; border-radius: 6px; padding: 6px 8px; margin-top: 6px;
+  .pick-card:last-child { border-bottom: none; }
+  .pick-rank { grid-area: rank; font-size: 12px; font-weight: 700; color: var(--text-muted); padding-top: 2px; white-space: nowrap; }
+  .pick-card-over .pick-rank { color: var(--status-good); }
+  .pick-card-under .pick-rank { color: var(--status-critical); }
+  .pick-name { grid-area: name; font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+  .pick-name .sub { margin-left: 4px; }
+  .pick-matchup { grid-area: matchup; font-size: 12px; color: var(--text-muted); }
+  .pick-badges { grid-area: badges; display: flex; gap: 4px; flex-wrap: wrap; justify-content: flex-end; align-content: flex-start; padding-top: 3px; }
+  .pick-reasons { grid-area: reasons; font-size: 12px; color: var(--text-secondary); margin: 0; padding: 0; list-style: none; }
+  .pick-reasons li { display: inline; }
+  .pick-reasons li + li::before { content: " \\00B7  "; color: var(--text-muted); }
+  .pick-category { grid-area: category; font-size: 13px; font-weight: 600; color: var(--text-primary); padding-top: 2px; }
+  @media (max-width: 720px) {
+    .pick-card {
+      grid-template-columns: 40px 1fr;
+      grid-template-areas: "rank name" "rank matchup" "rank category" "rank reasons" "rank badges";
+      row-gap: 3px;
+    }
+    .pick-badges { justify-content: flex-start; padding-top: 2px; }
+    .pick-dir { display: none; }
   }
-  .pick-category-over { background: var(--series-1-bg); color: var(--series-1); }
-  .pick-category-under { background: rgba(224,51,63,0.14); color: var(--status-critical); }
 
   /* Quick-look batting overlay (tap a game -> see both lineups without
      opening the full accordion) -- modeled on the tap-a-game batting
@@ -663,11 +709,11 @@ STYLE = """
      in SCRIPT below) instead of a second, separate data payload, so the
      two views can never drift out of sync with each other. */
   .batting-overlay-btn {
-    background: var(--series-1-bg); color: var(--series-1); border: 1px solid transparent;
-    border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; cursor: pointer;
-    font-family: inherit;
+    background: var(--surface-1); color: var(--series-1); border: 1px solid var(--border);
+    border-radius: 2px; padding: 0 6px; font-size: 11px; font-weight: 600; cursor: pointer;
+    font-family: inherit; line-height: 16px;
   }
-  .batting-overlay-btn:hover { background: var(--series-1); color: #fff; }
+  .batting-overlay-btn:hover { border-color: var(--series-1); }
   .bo-backdrop {
     position: fixed; inset: 0; background: rgba(4,10,20,0.55); z-index: 200;
     display: none; align-items: flex-end; justify-content: center; padding: 0;
@@ -676,10 +722,10 @@ STYLE = """
   @media (min-width: 640px) { .bo-backdrop { align-items: center; padding: 16px; } }
   .bo-sheet {
     background: var(--surface-1); width: 100%; max-width: 720px; max-height: 86vh;
-    border-radius: 16px 16px 0 0; box-shadow: var(--shadow); overflow-y: auto;
+    border-radius: 3px 3px 0 0; box-shadow: 0 4px 18px rgba(0,0,0,0.18); overflow-y: auto;
     padding: 14px 16px 20px;
   }
-  @media (min-width: 640px) { .bo-sheet { border-radius: 16px; max-height: 80vh; } }
+  @media (min-width: 640px) { .bo-sheet { border-radius: 3px; max-height: 80vh; } }
   .bo-header {
     display: flex; justify-content: space-between; align-items: center; gap: 10px;
     position: sticky; top: 0; background: var(--surface-1); padding-bottom: 8px;
@@ -688,7 +734,7 @@ STYLE = """
   .bo-title { font-size: 15px; font-weight: 700; }
   .bo-subtitle { font-size: 11.5px; color: var(--text-muted); font-weight: 400; margin-top: 1px; }
   .bo-close {
-    background: var(--surface-2); border: none; color: var(--text-secondary); border-radius: 999px;
+    background: var(--surface-2); border: none; color: var(--text-secondary); border-radius: 3px;
     width: 28px; height: 28px; font-size: 16px; cursor: pointer; line-height: 1; flex: none;
   }
   .bo-close:hover { background: var(--surface-3); }
@@ -1178,7 +1224,7 @@ function initTheme() {
   function updateLabel() {
     const current = document.documentElement.getAttribute('data-theme');
     const isDark = current ? current === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-    btn.textContent = isDark ? 'Switch to light' : 'Switch to dark';
+    btn.textContent = isDark ? 'Light mode' : 'Dark mode';
   }
   btn.addEventListener('click', function () {
     const current = document.documentElement.getAttribute('data-theme');
@@ -2119,6 +2165,42 @@ def _fmt_date(d):
         return d
 
 
+def fmt_timestamp(ts):
+    """ISO timestamp -> 'Dec 2, 2026, 08:51 UTC' (falls back to the raw string)."""
+    if not ts:
+        return "never"
+    try:
+        dt = datetime.fromisoformat(str(ts).replace("Z", "+00:00"))
+    except ValueError:
+        return str(ts)
+    return dt.strftime("%b %-d, %Y, %H:%M UTC")
+
+
+def fmt_long_date(d):
+    """'2026-09-20' -> 'Sunday, Sep 20, 2026'."""
+    try:
+        return datetime.strptime(d, "%Y-%m-%d").strftime("%A, %b %-d, %Y")
+    except (TypeError, ValueError):
+        return d or ""
+
+
+REPO_URL = "https://github.com/joshuam0y/mlb-player-props"
+FAVICON = '<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22%3E%3Crect width=%2216%22 height=%2216%22 fill=%22%2316457a%22/%3E%3C/svg%3E">'
+
+
+def masthead_html(active):
+    """Shared top nav for all three pages. `active` is 'slate', 'track' or 'bets'."""
+    links = [("slate", "index.html", "Slate"), ("track", "track-record.html", "Track record"), ("bets", "my-bets.html", "My bets")]
+    nav = "".join(
+        f'<a href="{href}"{" class=\"active\"" if key == active else ""}>{label}</a>' for key, href, label in links
+    )
+    return f"""
+    <header class="masthead">
+      <div><a class="brand-name" href="index.html">MLB Player Props</a><span class="brand-tag">Projections and grading from public MLB data</span></div>
+      <nav class="masthead-nav">{nav}<a href="{REPO_URL}">Code</a><button id="themeToggle" class="theme-toggle" type="button">Dark mode</button></nav>
+    </header>"""
+
+
 def _status_badge(status):
     if not status or status in NORMAL_STATUSES:
         return ""
@@ -2911,7 +2993,7 @@ def _game_card_html(g):
         <span class="matchup-title">{html.escape(g["away"]["team_name"] or "?")} @ {html.escape(g["home"]["team_name"] or "?")}</span>
         <span class="summary-flags">{_game_summary_flags(g)}{_status_badge(g["status"])}
           <span class="badge badge-favorite fav-count-badge" data-game-pk="{g["game_pk"]}" style="display:none"></span>
-          <button type="button" class="batting-overlay-btn" onclick="event.stopPropagation(); event.preventDefault(); openBattingOverlay({g["game_pk"]})">Batting</button>
+          <button type="button" class="batting-overlay-btn" onclick="event.stopPropagation(); event.preventDefault(); openBattingOverlay({g["game_pk"]})">Lineups</button>
         </span>
         <span class="game-meta">
           <span class="game-time" data-utc="{html.escape(g["game_time_utc"] or "")}">{html.escape(g["game_time_utc"] or "")}</span>
@@ -2995,7 +3077,7 @@ def _injury_report_html(games):
     return f"""
     <details class="injury-report picks-section">
       <summary class="picks-summary">
-        <span class="picks-heading">Injury Report</span>
+        <span class="picks-heading">Injury report</span>
         <span class="picks-count">{len(rows)} player(s)</span>
       </summary>
       <table>
@@ -3020,7 +3102,7 @@ def _toolbar(games):
     options = ['<option value="all">All dates</option>']
     for d in dates:
         selected = ' selected' if d == default_date else ''
-        options.append(f'<option value="{html.escape(d)}"{selected}>{html.escape(d)}</option>')
+        options.append(f'<option value="{html.escape(d)}"{selected}>{html.escape(fmt_long_date(d))}</option>')
 
     return f"""
     <div class="toolbar">
@@ -3045,11 +3127,12 @@ def _pick_card_html(pick, rank, direction):
         verb = "over" if direction == "over" else "under"
         pct = c["pct"] if direction == "over" else 100 - c["pct"]
         category_html = (
-            f'<div class="pick-category pick-category-{direction}">Best angle: {html.escape(c["label"])} '
-            f'&mdash; {verb} {c["line"]} in {pct}% of the last {c["n"]} games</div>'
+            f'<div class="pick-category pick-category-{direction}">{html.escape(c["label"])} {verb} {c["line"]}'
+            f' <span class="sub">{verb} in {pct}% of last {c["n"]} games</span></div>'
         )
-    is_pitcher = pick.get("role") == "pitcher"
-    badges = [_badge("PITCHER PROP", "matchup") if is_pitcher else _badge("BATTER PROP", "caveat")]
+    # Batter vs pitcher is already the group heading these rows sit under,
+    # so no per-row role badge.
+    badges = []
     # Used to be batter-only -- back when a pitcher's own lineup_confirmed
     # was hardcoded True everywhere (see build_top_picks()'s own history),
     # showing this badge on every single pitcher pick would've been
@@ -3102,7 +3185,7 @@ def _pick_card_html(pick, rank, direction):
     )
     return f"""
     <div class="pick-card pick-card-{direction}" data-player-id="{pick.get("player_id")}" data-favorite-key="{pick.get("player_id")}" data-name="{html.escape(pick["name"])}"{game_pk_attr}{live_attrs}>
-      <div class="pick-rank">#{rank} {tag}</div>
+      <div class="pick-rank">#{rank} <span class="pick-dir">{tag}</span></div>
       <div class="pick-name">{_player_photo_html(pick.get("player_id"))}{html.escape(pick["name"])} <span class="sub">{html.escape(pick.get("position") or "?")}</span>
         <button type="button" class="favorite-toggle" data-favorite-key="{pick.get("player_id")}" onclick="toggleFavorite(event, '{pick.get("player_id")}')">&#9825;</button>
       </div>
@@ -3150,12 +3233,109 @@ def _picks_section_html(heading, subheading, picks, direction):
 
 
 def _top_picks_html(top_overs, top_unders):
-    common = "Injured players excluded. Players whose lineup spot isn't confirmed yet are marked PROJECTED. Includes both batter props and pitcher props. Not a guarantee, just where the signals point."
-    return _picks_section_html(
-        "Today's Top Overs", f"Bet the OVER on these. {common}", top_overs, "over"
-    ) + _picks_section_html(
-        "Today's Top Unders", f"Bet the UNDER on these (cold bats, tough matchups, or a pitcher expected to limit runs/hits). {common}", top_unders, "under"
+    common = (
+        "Batters and pitchers are ranked separately because their scores are on different scales. "
+        "Injured players are excluded; PROJECTED means the lineup was not posted yet at build time. "
+        "Graded results are on the Track record page."
     )
+    return _picks_section_html(
+        "Top overs", f"Players whose recent form and matchup point above their usual line. {common}", top_overs, "over"
+    ) + _picks_section_html(
+        "Top unders", f"Cold bats, tough matchups, or a pitcher projected to limit runs and hits. {common}", top_unders, "under"
+    )
+
+
+TRACK_RECORD_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output", "track_record.json")
+
+
+def _season_recap_html():
+    """
+    Shown in place of the slate when there are no games in range (offseason,
+    All-Star break): what the model did over the graded days so far, read
+    from track_record.json. Read-only; returns "" if the file is missing.
+    """
+    import json
+
+    try:
+        with open(TRACK_RECORD_PATH) as f:
+            record = json.load(f)
+    except (OSError, ValueError):
+        return ""
+    cum = record.get("cumulative") or {}
+    games = cum.get("games") or {}
+
+    def graded(b):
+        return (b.get("hits") or 0) + (b.get("misses") or 0)
+
+    rows = []
+    for label, b in [
+        ("Top overs", cum.get("top_overs")),
+        ("Top unders", cum.get("top_unders")),
+        ("Best-prop star", cum.get("best_prop_stars")),
+        ("Predicted lean, every player", cum.get("matchup_leans")),
+        ("Moneyline", games.get("moneyline")),
+        ("Run line", games.get("run_line")),
+        ("Game total (O/U)", games.get("total")),
+    ]:
+        b = b or {}
+        n = graded(b)
+        if not n:
+            continue
+        rows.append(
+            f'<tr><td>{label}</td><td class="num">{b.get("hits", 0):,}-{b.get("misses", 0):,}</td>'
+            f'<td class="num">{n:,}</td><td class="num"><b>{b["hit_rate"]:.1%}</b></td></tr>'
+        )
+    if not rows:
+        return ""
+    days = record.get("days") or {}
+    active = sorted(
+        d for d, v in days.items()
+        if graded(v.get("top_overs") or {}) or graded(v.get("matchup_leans") or {})
+        or ((v.get("games") or {}).get("moneyline") or {}).get("n")
+        or any((x or {}).get("n") for x in (v.get("projection_accuracy") or {}).values())
+    )
+    span = f"{_fmt_date(active[0])} to {_fmt_date(active[-1])}, {active[-1][:4]}" if active else ""
+    return f"""
+    <div class="section-label">Season to date{f' &middot; {span}' if span else ''}</div>
+    <table class="data" style="max-width:640px">
+      <thead><tr><th>Pick type</th><th class="num">W-L</th><th class="num">Graded</th><th class="num">Hit rate</th></tr></thead>
+      <tbody>{"".join(rows)}</tbody>
+    </table>
+    <div class="table-note">Graded against final box scores; DNP excluded. {len(active)} slates. Full breakdown on the <a href="track-record.html">Track record</a> page.</div>
+    """
+
+
+def _empty_slate_html(report):
+    generated = report.get("generated_at") or ""
+    month = None
+    try:
+        month = datetime.fromisoformat(str(generated)).month
+    except ValueError:
+        pass
+    if month in (11, 12, 1, 2):
+        title = "Offseason: no MLB games scheduled"
+        text = (
+            "The pipeline only builds projections for games in the next three days, and there are none until "
+            "spring training. The hourly data sync is paused until then."
+        )
+    else:
+        title = "No games scheduled in the next three days"
+        text = "Projections appear here once the MLB schedule has games in range."
+    return f"""
+    <div class="empty-state">
+      <h2>{title}</h2>
+      <p>{text}</p>
+    </div>
+    {_season_recap_html()}
+    """
+
+
+def _range_text(games):
+    dates = sorted({g["date"] for g in games})
+    if not dates:
+        return ""
+    span = _fmt_date(dates[0]) if len(dates) == 1 else f"{_fmt_date(dates[0])} to {_fmt_date(dates[-1])}"
+    return f" &middot; {len(games)} games, {span}"
 
 
 def render_html(report):
@@ -3169,7 +3349,7 @@ def render_html(report):
     games = report["games"]
 
     if not games:
-        body = '<div class="empty">No games in range.</div>'
+        body = _empty_slate_html(report)
     else:
         sections = []
         for date, group in groupby(games, key=lambda g: g["date"]):
@@ -3179,7 +3359,10 @@ def render_html(report):
             # breakdown, leaving today's games auto-expanded made the page
             # enormous on first load instead of a scannable list to click into.
             cards = "".join(_game_card_html(g) for g in group_games)
-            sections.append(f'<div data-date-group><div class="date-heading">{html.escape(date)}</div>{cards}</div>')
+            sections.append(
+                f'<div data-date-group><div class="date-heading">{html.escape(fmt_long_date(date))}'
+                f' <span class="date-count">{len(group_games)} games</span></div>{cards}</div>'
+            )
         body = _toolbar(games) + "".join(sections)
 
     return f"""<!DOCTYPE html>
@@ -3197,31 +3380,25 @@ def render_html(report):
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>MLB Player Props Dashboard</title>
+<title>MLB Player Props: projections</title>
+{FAVICON}
 {STYLE}
 </head>
 <body>
   <div class="page">
-    <div class="header-band">
-      <div class="header-top">
-        <div>
-          <h1>MLB Player Props Dashboard</h1>
-          <div class="meta">Generated {html.escape(report["generated_at"])}</div>
-        </div>
-        <div class="header-actions">
-          <a class="nav-link" href="track-record.html">Track Record</a>
-          <a class="nav-link" href="my-bets.html">My Bets</a>
-          <button id="themeToggle" class="theme-toggle" type="button">Switch to dark</button>
-        </div>
-      </div>
+    {masthead_html("slate")}
+    <div class="page-head">
+      <h1>Player prop projections</h1>
+      <div class="meta">Data updated {html.escape(fmt_timestamp(report["generated_at"]))}{_range_text(games)}</div>
+      <p class="lede">Batter and pitcher projections built from MLB Stats API game logs, platoon splits, probable starters and posted lineups. Every pick is graded against the box score the next day.</p>
     </div>
-    <div class="stat-row">{_stat_tiles(games)}</div>
+    {f'<div class="stat-row">{_stat_tiles(games)}</div>' if games else ''}
     {_injury_report_html(games)}
     {_top_picks_html(report.get("top_overs"), report.get("top_unders"))}
     {notes_html}
     {body}
   </div>
-  <button type="button" id="favorites-btn" onclick="toggleFavoritesPanel()">&#9825; Favorites (<span id="favorites-count">0</span>)</button>
+  <button type="button" id="favorites-btn" onclick="toggleFavoritesPanel()">Favorites (<span id="favorites-count">0</span>)</button>
   <div id="favorites-panel">
     <div class="picks-heading">Favorited props</div>
     <div id="favorites-list"></div>

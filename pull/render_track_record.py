@@ -9,14 +9,15 @@ prop-decision tool, and mixing the two would bury the live picks under an
 ever-growing history.
 
 Reuses the main dashboard's STYLE/SCRIPT so it doesn't look or behave like
-a different site (same theme toggle, same collapsible-card look).
+a different site (same masthead, theme toggle and collapsible rows).
+Cumulative and per-day results render as plain data tables.
 """
 
 import html
 import json
 import os
 
-from render_dashboard import SCRIPT, STYLE
+from render_dashboard import FAVICON, SCRIPT, STYLE, _fmt_date, fmt_long_date, fmt_timestamp, masthead_html
 
 OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "output")
 TRACK_RECORD_PATH = os.path.join(OUT_DIR, "track_record.json")
@@ -25,28 +26,47 @@ BATTER_COLS = ("AVG", "TB/game")
 PITCHER_COLS = ("ERA", "K/start")
 
 
-def _pct(x):
-    return f"{x:.0%}" if x is not None else "&mdash;"
+def _pct(x, digits=0):
+    return f"{x:.{digits}%}" if x is not None else "&ndash;"
+
+
+def _num(x, digits=2):
+    """Fixed decimals so a column of numbers lines up (1.40, not 1.4)."""
+    if x is None:
+        return "&ndash;"
+    try:
+        return f"{float(x):.{digits}f}"
+    except (TypeError, ValueError):
+        return html.escape(str(x))
+
+
+def _h(text):
+    return f'<h3 class="tr-h">{html.escape(text)}</h3>'
+
+
+def _graded(bucket):
+    bucket = bucket or {}
+    return (bucket.get("hits") or 0) + (bucket.get("misses") or 0)
 
 
 def _rate_row(label, bucket, kind):
     bucket = bucket or {}
     games = bucket.get("games", 0)
     if not games:
-        return f'<tr><td>{html.escape(label)}</td><td colspan="3" class="sub">No graded games yet</td></tr>'
+        return f'<tr><td>{html.escape(label)}</td><td colspan="3" class="sub-cell">No graded games</td></tr>'
     if kind == "batter":
-        avg_txt = f"{bucket['avg']:.3f}" if bucket["avg"] is not None else "&mdash;"
-        return f"<tr><td>{html.escape(label)}</td><td>{games}</td><td>{avg_txt}</td><td>{bucket['tb_per_game']}</td></tr>"
-    return f"<tr><td>{html.escape(label)}</td><td>{games}</td><td>{bucket['era']}</td><td>{bucket['k_per_game']}</td></tr>"
+        avg_txt = f"{bucket['avg']:.3f}".lstrip("0") if bucket["avg"] is not None else "&ndash;"
+        return f'<tr><td>{html.escape(label)}</td><td class="num">{games:,}</td><td class="num">{avg_txt}</td><td class="num">{_num(bucket["tb_per_game"])}</td></tr>'
+    return f'<tr><td>{html.escape(label)}</td><td class="num">{games:,}</td><td class="num">{_num(bucket["era"])}</td><td class="num">{_num(bucket["k_per_game"])}</td></tr>'
 
 
 def _rate_table(heading, bucket_dict, labels, kind):
     cols = BATTER_COLS if kind == "batter" else PITCHER_COLS
     rows = "".join(_rate_row(label, (bucket_dict or {}).get(key), kind) for label, key in labels)
     return f"""
-    <div class="picks-heading" style="margin-top:16px">{html.escape(heading)}</div>
-    <table><thead><tr><th></th><th>Games</th><th>{cols[0]}</th><th>{cols[1]}</th></tr></thead>
-    <tbody>{rows}</tbody></table>
+    <div class="tr-block">{_h(heading)}
+    <table class="data"><thead><tr><th>Group</th><th class="num">Games</th><th class="num">{cols[0]}</th><th class="num">{cols[1]}</th></tr></thead>
+    <tbody>{rows}</tbody></table></div>
     """
 
 
@@ -63,14 +83,12 @@ def _signal_examples_html(bucket_dict, labels):
         examples = ((bucket_dict or {}).get(key) or {}).get("examples") or []
         if not examples:
             continue
-        rows.append(f'<div class="sub" style="margin:6px 0 2px">{html.escape(label)}</div>')
+        rows.append(f'<div class="tr-sublabel">{html.escape(label)}</div>')
         for e in examples:
             rows.append(
                 f'<div class="grade-row grade-neutral"><span><b>{html.escape(e.get("name") or "?")}</b></span>'
                 f'<span>{html.escape(e.get("line") or "")}</span></div>'
             )
-    if not rows:
-        return '<div class="sub">No graded games yet.</div>'
     return "".join(rows)
 
 
@@ -82,49 +100,57 @@ def _game_pick_examples_html(examples):
     for e in examples:
         rows.append(
             f'<div class="grade-row grade-{e["outcome"]}">'
-            f'<span><b>{html.escape(e["matchup"])}</b> &mdash; {html.escape(e["pick"])}</span>'
-            f'<span>actual: {html.escape(e["actual"])} &middot; {e["outcome"].upper()}</span></div>'
+            f'<span><b>{html.escape(e["matchup"])}</b>: {html.escape(e["pick"])}</span>'
+            f'<span>actual {html.escape(e["actual"])} &middot; {e["outcome"].upper()}</span></div>'
         )
     return "".join(rows)
 
 
-def _picks_tile_html(title, bucket):
+def _record_row(label, bucket):
+    """One line of the summary table: hit rate, W-L, graded count, DNP."""
     bucket = bucket or {}
-    graded = (bucket.get("hits") or 0) + (bucket.get("misses") or 0)
-    if not graded:
-        return f'<div class="stat-tile"><div class="stat-value">&mdash;</div><div class="stat-label">{html.escape(title)}</div></div>'
-    dnp_txt = f", {bucket['no_data']} DNP" if bucket.get("no_data") else ""
-    return f"""
-    <div class="stat-tile">
-      <div class="stat-value">{_pct(bucket.get("hit_rate"))}</div>
-      <div class="stat-label">{html.escape(title)} ({bucket['hits']}/{graded}{dnp_txt})</div>
-    </div>
-    """
-
-
-def _game_pick_tile_html(title, bucket):
-    bucket = bucket or {}
+    graded = _graded(bucket)
     # hit_rate itself is hits/(hits+misses) -- graded picks only, no_data/DNP
-    # picks excluded (same convention the Top Overs/Unders line above already
-    # uses). The shown fraction has to use that same denominator (not the
-    # raw `n`, which includes no_data) or it visibly doesn't match the
-    # percentage right next to it -- e.g. hits=196, n=300, no_data=12 would
-    # show "68% (196/300)", but 196/300 is actually 65%, not 68%.
-    graded = bucket.get("hits", 0) + bucket.get("misses", 0)
+    # excluded, so the W-L shown next to it uses that same denominator.
+    no_data = bucket.get("no_data") or 0
     if not graded:
-        # Guards on `graded`, not the raw `n` -- a bucket can have n > 0
-        # while every single pick in it is no_data/DNP (graded == 0), which
-        # would otherwise fall through to a "0/0" tile below instead of this
-        # placeholder.
-        no_data = bucket.get("no_data") or 0
-        note = f" ({no_data} DNP)" if no_data else ""
-        return f'<div class="stat-tile"><div class="stat-value">&mdash;</div><div class="stat-label">{html.escape(title)}{note}</div></div>'
-    dnp_txt = f", {bucket['no_data']} DNP" if bucket.get("no_data") else ""
+        return (
+            f'<tr><td>{html.escape(label)}</td><td class="num">&ndash;</td><td class="num">&ndash;</td>'
+            f'<td class="num">0</td><td class="num">{no_data or ""}</td></tr>'
+        )
+    return (
+        f'<tr><td>{html.escape(label)}</td><td class="num"><b>{_pct(bucket.get("hit_rate"), 1)}</b></td>'
+        f'<td class="num">{bucket.get("hits", 0):,}-{bucket.get("misses", 0):,}</td>'
+        f'<td class="num">{graded:,}</td><td class="num">{no_data or ""}</td></tr>'
+    )
+
+
+def _summary_table(source):
+    """The headline results for one day, or for every day combined."""
+    games = source.get("games") or {}
+    rows = (
+        _record_row("Top overs", source.get("top_overs"))
+        + _record_row("Top unders", source.get("top_unders"))
+        + _record_row("Best-prop star", source.get("best_prop_stars"))
+        + _record_row("Predicted lean, every player", source.get("matchup_leans"))
+        + _record_row("Moneyline", games.get("moneyline"))
+        + _record_row("Run line", games.get("run_line"))
+        + _record_row("Game total (O/U)", games.get("total"))
+    )
+    score = games.get("score_accuracy") or {}
+    score_html = ""
+    if score.get("n"):
+        sign = "+" if (score.get("bias") or 0) >= 0 else ""
+        score_html = (
+            f'<div class="table-note">Projected game total vs actual: mean absolute error '
+            f'<b>{_num(score["mae"])} runs</b> over {score["n"]:,} games, bias {sign}{_num(score.get("bias"))}.</div>'
+        )
     return f"""
-    <div class="stat-tile">
-      <div class="stat-value">{_pct(bucket.get("hit_rate"))}</div>
-      <div class="stat-label">{html.escape(title)} ({bucket.get("hits", 0)}/{graded}{dnp_txt})</div>
-    </div>
+    <table class="data summary-table">
+      <thead><tr><th>Pick type</th><th class="num">Hit rate</th><th class="num">W-L</th><th class="num">Graded</th><th class="num">DNP</th></tr></thead>
+      <tbody>{rows}</tbody>
+    </table>
+    {score_html}
     """
 
 
@@ -138,9 +164,9 @@ def _pick_list_html(bucket, key="picks"):
         role_txt = f'{p["position"]}, {p.get("role", "batter")}' if p.get("position") else p.get("role", "batter")
         rows.append(
             f'<div class="grade-row grade-{p["outcome"]}">'
-            f'<span><b>{html.escape(p["name"])}</b> ({html.escape(role_txt)}) '
-            f'&mdash; {html.escape(p["category"] or "?")} {p["line"]}</span>'
-            f'<span>actual: {actual} &middot; {p["outcome"].replace("_", " ").upper()}</span></div>'
+            f'<span><b>{html.escape(p["name"])}</b> <span class="sub">{html.escape(role_txt)}</span> '
+            f'{html.escape(p["category"] or "?")} {p["line"]}</span>'
+            f'<span>actual {actual} &middot; {p["outcome"].replace("_", " ").upper()}</span></div>'
         )
     return "".join(rows)
 
@@ -149,8 +175,8 @@ def _game_bucket_row(label, bucket):
     bucket = bucket or {}
     n = bucket.get("n") or 0
     if not n:
-        return f'<tr><td>{html.escape(label)}</td><td colspan="2" class="sub">No graded games yet</td></tr>'
-    return f"<tr><td>{html.escape(label)}</td><td>{bucket['hits']}/{n}</td><td>{_pct(bucket['hit_rate'])}</td></tr>"
+        return f'<tr><td>{html.escape(label)}</td><td colspan="2" class="sub-cell">No graded games</td></tr>'
+    return f'<tr><td>{html.escape(label)}</td><td class="num">{bucket["hits"]}/{n}</td><td class="num">{_pct(bucket["hit_rate"], 1)}</td></tr>'
 
 
 def _games_table(heading, games_bucket):
@@ -158,22 +184,9 @@ def _games_table(heading, games_bucket):
     labels = [("Moneyline (correct winner)", "moneyline"), ("Run line (spread)", "run_line"), ("Total (over/under)", "total")]
     rows = "".join(_game_bucket_row(label, games_bucket.get(key)) for label, key in labels)
     return f"""
-    <div class="picks-heading" style="margin-top:16px">{html.escape(heading)}</div>
-    <table><thead><tr><th></th><th>Record</th><th>Hit rate</th></tr></thead>
+    {_h(heading)}
+    <table class="data"><thead><tr><th>Pick</th><th class="num">Record</th><th class="num">Hit rate</th></tr></thead>
     <tbody>{rows}</tbody></table>
-    """
-
-
-def _score_accuracy_tile(bucket):
-    bucket = bucket or {}
-    if not bucket.get("n"):
-        return '<div class="stat-tile"><div class="stat-value">&mdash;</div><div class="stat-label">Projected score accuracy</div></div>'
-    sign = "+" if (bucket.get("bias") or 0) >= 0 else ""
-    return f"""
-    <div class="stat-tile">
-      <div class="stat-value">&plusmn;{bucket['mae']}</div>
-      <div class="stat-label">Runs off per game, avg (projected vs actual total, {bucket['n']} games, bias {sign}{bucket.get('bias')})</div>
-    </div>
     """
 
 
@@ -198,15 +211,15 @@ def _projection_table(heading, category_stats):
         if not s.get("n"):
             continue
         rows.append(
-            f"<tr><td>{html.escape(label)}</td><td>{s['n']}</td>"
-            f"<td>{s.get('avg_projected')}</td><td>{s.get('avg_actual')}</td>"
-            f"<td>&plusmn;{s['mae']}</td></tr>"
+            f'<tr><td>{html.escape(label)}</td><td class="num">{s["n"]:,}</td>'
+            f'<td class="num">{_num(s.get("avg_projected"))}</td><td class="num">{_num(s.get("avg_actual"))}</td>'
+            f'<td class="num">{_num(s["mae"])}</td></tr>'
         )
     if not rows:
-        return f'<div class="picks-heading" style="margin-top:16px">{html.escape(heading)}</div><div class="sub">No graded projections yet.</div>'
+        return f'{_h(heading)}<div class="sub">No graded projections yet.</div>'
     return f"""
-    <div class="picks-heading" style="margin-top:16px">{html.escape(heading)}</div>
-    <table><thead><tr><th>Stat</th><th>N</th><th>Avg projected</th><th>Avg actual</th><th>Off by, avg</th></tr></thead>
+    {_h(heading)}
+    <table class="data"><thead><tr><th>Stat</th><th class="num">N</th><th class="num">Avg projected</th><th class="num">Avg actual</th><th class="num">Mean abs. error</th></tr></thead>
     <tbody>{"".join(rows)}</tbody></table>
     """
 
@@ -220,84 +233,105 @@ def _projection_examples_html(examples):
         role_txt = f'{e["position"]}, {e["role"]}' if e.get("position") else e["role"]
         rows.append(
             f'<div class="grade-row grade-neutral">'
-            f'<span><b>{html.escape(e["name"])}</b> ({html.escape(role_txt)}) &mdash; {html.escape(e["category"])}</span>'
+            f'<span><b>{html.escape(e["name"])}</b> <span class="sub">{html.escape(role_txt)}</span> {html.escape(e["category"])}</span>'
             f'<span>projected {e["projected"]} &middot; actual {e["actual"]}</span></div>'
         )
     return "".join(rows)
 
 
-def _day_tiles_html(day):
-    """
-    The exact same 8 stat tiles as the "All days" cumulative row at the
-    bottom of the page, computed for just this ONE day -- reuses the same
-    tile helpers (they already handle a missing/zero-graded bucket
-    gracefully), so a day with nothing graded yet in some category just
-    shows the same "&mdash;" placeholder the cumulative tiles already do,
-    not a crash or a blank gap.
-    """
+def _day_has_results(day):
     games = day.get("games") or {}
-    return (
-        _picks_tile_html("Top Overs hit rate", day.get("top_overs"))
-        + _picks_tile_html("Top Unders hit rate", day.get("top_unders"))
-        + _game_pick_tile_html("Moneyline hit rate", games.get("moneyline"))
-        + _game_pick_tile_html("Run line hit rate", games.get("run_line"))
-        + _game_pick_tile_html("Total (O/U) hit rate", games.get("total"))
-        + _score_accuracy_tile(games.get("score_accuracy"))
-        + _game_pick_tile_html("Predicted-lean hit rate", day.get("matchup_leans"))
-        + _game_pick_tile_html("Best-prop star hit rate", day.get("best_prop_stars"))
+    return bool(
+        _graded(day.get("top_overs")) or _graded(day.get("top_unders")) or _graded(day.get("matchup_leans"))
+        or _graded(day.get("best_prop_stars"))
+        or any((games.get(k) or {}).get("n") for k in ("moneyline", "run_line", "total"))
+        or any((v or {}).get("n") for v in (day.get("projection_accuracy") or {}).values())
     )
+
+
+def _summary_cell(label, bucket):
+    bucket = bucket or {}
+    g = _graded(bucket)
+    if not g:
+        return f'<span class="day-stat"><span class="day-stat-label">{label}</span> &ndash;</span>'
+    return f'<span class="day-stat"><span class="day-stat-label">{label}</span> <b>{_pct(bucket.get("hit_rate"))}</b> <span class="sub">{bucket.get("hits", 0)}/{g}</span></span>'
 
 
 def _day_card_html(day, open_by_default):
     date = day["date"]
     to, tu = day["top_overs"], day["top_unders"]
-    to_graded = to["hits"] + to["misses"]
-    tu_graded = tu["hits"] + tu["misses"]
     ml = day.get("matchup_leans") or {}
-    ml_graded = (ml.get("hits") or 0) + (ml.get("misses") or 0)
+    ml_graded = _graded(ml)
     open_attr = " open" if open_by_default else ""
     games = day.get("games") or {}
     return f"""
-    <details class="game-card"{open_attr}>
+    <details class="game-card day-card"{open_attr}>
       <summary class="game-summary">
-        <span class="matchup-title">{html.escape(date)}</span>
-        <span class="game-meta">
-          Top Overs: {_pct(to["hit_rate"])} ({to["hits"]}/{to_graded}) &middot;
-          Top Unders: {_pct(tu["hit_rate"])} ({tu["hits"]}/{tu_graded}) &middot;
-          Predicted-lean: {_pct(ml.get("hit_rate"))} ({ml.get("hits", 0)}/{ml_graded})
+        <span class="matchup-title">{html.escape(fmt_long_date(date))}</span>
+        <span class="day-stats">
+          {_summary_cell("Overs", to)}{_summary_cell("Unders", tu)}{_summary_cell("Leans", ml)}
         </span>
       </summary>
       <div class="game-body">
-        <div class="stat-row">{_day_tiles_html(day)}</div>
-        <div class="picks-heading">Top Overs picks</div>
-        {_pick_list_html(to)}
-        <div class="picks-heading" style="margin-top:14px">Top Unders picks</div>
-        {_pick_list_html(tu)}
-        {_rate_table("Batter trend that day (every flagged batter, not just Top Picks)", day.get("batter_trend"), [("HOT", "hot"), ("COLD", "cold"), ("NEUTRAL", "neutral")], "batter")}
-        {_signal_examples_html(day.get("batter_trend"), [("HOT", "hot"), ("COLD", "cold")])}
-        {_rate_table("Batter matchup edge that day", day.get("batter_matchup"), [("Favorable", "favorable"), ("Unfavorable", "unfavorable"), ("Neutral", "neutral")], "batter")}
-        {_signal_examples_html(day.get("batter_matchup"), [("Favorable", "favorable"), ("Unfavorable", "unfavorable")])}
-        {_rate_table("Pitcher form trend that day", day.get("pitcher_form"), [("Dominant", "dominant"), ("Rough", "rough"), ("Neutral", "neutral")], "pitcher")}
-        {_signal_examples_html(day.get("pitcher_form"), [("Dominant", "dominant"), ("Rough", "rough")])}
-        {_games_table("Game picks that day (moneyline / run line / total)", games)}
-        <div class="picks-heading" style="margin-top:10px">Moneyline picks, that day</div>
-        {_game_pick_examples_html((games.get("moneyline") or {}).get("examples"))}
-        <div class="picks-heading" style="margin-top:10px">Run line picks, that day</div>
-        {_game_pick_examples_html((games.get("run_line") or {}).get("examples"))}
-        <div class="picks-heading" style="margin-top:10px">Total (O/U) picks, that day</div>
-        {_game_pick_examples_html((games.get("total") or {}).get("examples"))}
-        <div class="picks-heading" style="margin-top:16px">Projected score vs actual, that day</div>
-        {_game_score_examples_html(games.get("score_examples"))}
-        <div class="picks-heading" style="margin-top:16px">"Predicted: X" matchup-lean picks, that day: {_pct(ml.get("hit_rate"))} ({ml.get("hits", 0)}/{ml_graded}) -- biggest misses/hits sample below, not every pick</div>
+        {_summary_table(day)}
+        <div class="tr-cols">
+          <div>{_h("Top overs")}{_pick_list_html(to)}</div>
+          <div>{_h("Top unders")}{_pick_list_html(tu)}</div>
+        </div>
+        <div class="tr-cols">
+          <div>{_rate_table("Batter trend (every flagged batter)", day.get("batter_trend"), [("HOT", "hot"), ("COLD", "cold"), ("NEUTRAL", "neutral")], "batter")}
+          {_signal_examples_html(day.get("batter_trend"), [("HOT", "hot"), ("COLD", "cold")])}</div>
+          <div>{_rate_table("Batter matchup edge", day.get("batter_matchup"), [("Favorable", "favorable"), ("Unfavorable", "unfavorable"), ("Neutral", "neutral")], "batter")}
+          {_signal_examples_html(day.get("batter_matchup"), [("Favorable", "favorable"), ("Unfavorable", "unfavorable")])}</div>
+        </div>
+        <div class="tr-cols">
+          <div>{_rate_table("Pitcher form trend", day.get("pitcher_form"), [("Dominant", "dominant"), ("Rough", "rough"), ("Neutral", "neutral")], "pitcher")}
+          {_signal_examples_html(day.get("pitcher_form"), [("Dominant", "dominant"), ("Rough", "rough")])}</div>
+          <div>{_games_table("Game picks", games)}</div>
+        </div>
+        <div class="tr-cols">
+          <div>{_h("Moneyline picks")}{_game_pick_examples_html((games.get("moneyline") or {}).get("examples"))}</div>
+          <div>{_h("Run line picks")}{_game_pick_examples_html((games.get("run_line") or {}).get("examples"))}</div>
+        </div>
+        <div class="tr-cols">
+          <div>{_h("Total (O/U) picks")}{_game_pick_examples_html((games.get("total") or {}).get("examples"))}</div>
+          <div>{_h("Projected score vs actual")}{_game_score_examples_html(games.get("score_examples"))}</div>
+        </div>
+        {_h(f"Predicted-lean picks: {_pct(ml.get('hit_rate'))} ({ml.get('hits', 0)}/{ml_graded}), biggest hits and misses")}
         {_pick_list_html(day.get("matchup_leans"), key="examples")}
-        <div class="picks-heading" style="margin-top:16px">Best-prop star picks, that day</div>
+        {_h("Best-prop star picks")}
         {_pick_list_html(day.get("best_prop_stars"), key="examples")}
-        {_projection_table("Projected stat vs actual, that day (every player shown, by category)", day.get("projection_accuracy"))}
-        <div class="picks-heading" style="margin-top:16px">Biggest single-player projection misses that day</div>
-        {_projection_examples_html(day.get("projection_examples"))}
+        <div class="tr-cols">
+          <div>{_projection_table("Projected stat vs actual, by category", day.get("projection_accuracy"))}</div>
+          <div>{_h("Biggest single-player projection misses")}{_projection_examples_html(day.get("projection_examples"))}</div>
+        </div>
       </div>
     </details>
     """
+
+
+PAGE_STYLE = """
+<style>
+  .tr-h { font-size: 13px; font-weight: 700; margin: 18px 0 6px; }
+  .tr-sublabel { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); margin: 10px 0 2px; }
+  .tr-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 32px; }
+  .tr-cols > div { min-width: 0; }
+  .tr-block { min-width: 0; }
+  .summary-table { max-width: 640px; }
+  .day-card .game-body { padding-top: 10px; }
+  .day-stats { display: flex; gap: 18px; font-size: 12.5px; flex-wrap: wrap; }
+  .day-stat-label { color: var(--text-muted); margin-right: 2px; }
+  .gap-note { color: var(--text-muted); font-size: 12.5px; padding: 10px 14px; border: 1px solid var(--border); border-top: none; background: var(--surface-1); }
+  @media (max-width: 720px) {
+    .tr-cols { grid-template-columns: 1fr; }
+    .day-stats { gap: 12px; width: 100%; }
+    table.data { font-size: 12px; }
+    table.data th { white-space: normal; }
+    table.data td, table.data th { padding-left: 4px; padding-right: 4px; }
+    .day-card .game-body { padding-left: 10px; padding-right: 10px; }
+  }
+</style>
+"""
 
 
 def render_html():
@@ -307,33 +341,39 @@ def render_html():
     else:
         record = {"days": {}, "cumulative": {}, "updated_at": None}
 
-    days = sorted(record.get("days", {}).values(), key=lambda d: d["date"], reverse=True)
+    all_days = sorted(record.get("days", {}).values(), key=lambda d: d["date"], reverse=True)
+    # Days with nothing graded (off days, the offseason) used to each get a
+    # full card of empty tables; they're listed as one line instead.
+    days = [d for d in all_days if _day_has_results(d)]
+    empty_days = [d["date"] for d in all_days if not _day_has_results(d)]
     cum = record.get("cumulative") or {}
 
     if not days:
-        body = '<div class="empty">No days graded yet -- check back after today\'s games are final.</div>'
+        body = '<div class="empty">No days graded yet. Results appear here the morning after each slate is final.</div>'
     else:
         body = "".join(_day_card_html(d, open_by_default=(i == 0)) for i, d in enumerate(days))
+    gap_html = ""
+    if empty_days:
+        first, last = min(empty_days), max(empty_days)
+        span = _fmt_date(first) if first == last else f"{_fmt_date(first)} to {_fmt_date(last)}"
+        gap_html = f'<div class="gap-note">{len(empty_days)} more day(s) with no graded games ({span}) not shown.</div>'
 
-    cum_games = cum.get("games") or {}
-    cum_tiles = (
-        _picks_tile_html("Top Overs hit rate, all days", cum.get("top_overs"))
-        + _picks_tile_html("Top Unders hit rate, all days", cum.get("top_unders"))
-        + _game_pick_tile_html("Moneyline hit rate, all days", cum_games.get("moneyline"))
-        + _game_pick_tile_html("Run line hit rate, all days", cum_games.get("run_line"))
-        + _game_pick_tile_html("Total (O/U) hit rate, all days", cum_games.get("total"))
-        + _score_accuracy_tile(cum_games.get("score_accuracy"))
-        + _game_pick_tile_html("Predicted-lean hit rate, all days", cum.get("matchup_leans"))
-        + _game_pick_tile_html("Best-prop star hit rate, all days", cum.get("best_prop_stars"))
-    )
-    cum_rates = (
-        _rate_table("All days: batter trend", cum.get("batter_trend"), [("HOT", "hot"), ("COLD", "cold"), ("NEUTRAL", "neutral")], "batter")
-        + _rate_table("All days: batter matchup edge", cum.get("batter_matchup"), [("Favorable", "favorable"), ("Unfavorable", "unfavorable"), ("Neutral", "neutral")], "batter")
-        + _rate_table("All days: pitcher form trend", cum.get("pitcher_form"), [("Dominant", "dominant"), ("Rough", "rough"), ("Neutral", "neutral")], "pitcher")
-        + _projection_table("All days: projected stat vs actual, by category", cum.get("projection_accuracy"))
-    )
-    days_tracked = cum.get("days_tracked", 0)
-    updated = record.get("updated_at") or "never"
+    range_txt = ""
+    if days:
+        range_txt = f" &middot; {_fmt_date(days[-1]['date'])} to {_fmt_date(days[0]['date'])}, {days[0]['date'][:4]}"
+
+    cum_rates = f"""
+    <div class="tr-cols">
+      <div>{_rate_table("Batter trend going into the game", cum.get("batter_trend"), [("HOT", "hot"), ("COLD", "cold"), ("NEUTRAL", "neutral")], "batter")}</div>
+      <div>{_rate_table("Batter platoon matchup edge", cum.get("batter_matchup"), [("Favorable", "favorable"), ("Unfavorable", "unfavorable"), ("Neutral", "neutral")], "batter")}</div>
+    </div>
+    <div class="tr-cols">
+      <div>{_rate_table("Pitcher form trend", cum.get("pitcher_form"), [("Dominant", "dominant"), ("Rough", "rough"), ("Neutral", "neutral")], "pitcher")}</div>
+      <div></div>
+    </div>
+    {_projection_table("Projected stat vs actual, by category", cum.get("projection_accuracy"))}
+    """
+    updated = fmt_timestamp(record.get("updated_at"))
 
     return f"""<!DOCTYPE html>
 <html lang="en">
@@ -343,34 +383,27 @@ def render_html():
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>MLB Player Props -- Track Record</title>
+<title>MLB Player Props: track record</title>
+{FAVICON}
 {STYLE}
+{PAGE_STYLE}
 </head>
 <body>
   <div class="page">
-    <div class="header-band">
-      <div class="header-top">
-        <div>
-          <h1>Track Record</h1>
-          <div class="meta">How the picks and signals actually performed, day by day &middot; {days_tracked} day(s) graded &middot; updated {html.escape(updated)}</div>
-        </div>
-        <div class="header-actions">
-          <a class="nav-link" href="index.html">&larr; Back to Dashboard</a>
-          <a class="nav-link" href="my-bets.html">My Bets</a>
-          <button id="themeToggle" class="theme-toggle" type="button">Switch to dark</button>
-        </div>
-      </div>
+    {masthead_html("track")}
+    <div class="page-head">
+      <h1>Track record</h1>
+      <div class="meta">{len(days)} slates graded{range_txt} &middot; updated {html.escape(updated)}</div>
+      <p class="lede">Every pick and signal from the dashboard, graded against final box scores. Hit rate counts graded picks only; DNP means the player did not appear.</p>
     </div>
 
-    <div class="stat-row">{cum_tiles}</div>
+    <div class="section-label">All graded days</div>
+    {_summary_table(cum)}
+    {cum_rates}
 
-    <div class="picks-section">
-      <div class="picks-subheading" style="padding:14px 16px 0">Across every day graded so far</div>
-      <div style="padding: 0 16px 16px">{cum_rates}</div>
-    </div>
-
-    <div class="date-heading">Day by day</div>
+    <div class="section-label">Day by day</div>
     {body}
+    {gap_html}
   </div>
 {SCRIPT}
 </body>
