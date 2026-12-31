@@ -404,6 +404,7 @@ def render_html():
     <div class="section-label">Day by day</div>
     {body}
     {gap_html}
+    <p class="site-link" style="text-align:center;font-size:13px;color:var(--text-muted);margin:28px 0 8px">Made by <a href="https://joshuamoy.com/" target="_blank" rel="noopener">Joshua Moy</a></p>
   </div>
 {SCRIPT}
 </body>

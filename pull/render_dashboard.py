@@ -3397,6 +3397,7 @@ def render_html(report):
     {_top_picks_html(report.get("top_overs"), report.get("top_unders"))}
     {notes_html}
     {body}
+    <p class="site-link" style="text-align:center;font-size:13px;color:var(--text-muted);margin:28px 0 8px">Made by <a href="https://joshuamoy.com/" target="_blank" rel="noopener">Joshua Moy</a></p>
   </div>
   <button type="button" id="favorites-btn" onclick="toggleFavoritesPanel()">Favorites (<span id="favorites-count">0</span>)</button>
   <div id="favorites-panel">
